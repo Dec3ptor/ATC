@@ -45,13 +45,21 @@
   </section>
 
   <section id="about" class="tab">
-    <p>Aircraft positions come from free, community-run ADS-B networks, tried in this order until one answers:</p>
+    <h3>Plane data relay</h3>
+    <p class="note">The free plane-data services don't let a web page read them directly, so the app goes through a small relay you host for free. Setup takes a few minutes: see <a href="https://github.com/dec3ptor/atc#plane-data-relay" target="_blank" rel="noopener">the README</a>, then paste the relay's address here.</p>
+    <form id="relay-form">
+      <input id="relay-url" type="url" placeholder="https://atc-relay.yourname.workers.dev" aria-label="Relay address">
+      <button>Save</button>
+    </form>
+    <h3>Sources</h3>
+    <p>Aircraft positions come from free, community-run ADS-B networks, tried in turn until one answers:</p>
     <ul id="sources"></ul>
     <p class="note">These are volunteer services with no uptime guarantee, offered for personal, non-commercial use. Positions can lag by a few seconds and coverage depends on local receivers. Not for navigation.</p>
   </section>
 </aside>
 
 <script src="vendor/leaflet/leaflet.js"></script>
+<script src="config.js"></script>
 <script src="airports.js"></script>
 <script src="app.js"></script>
 </body>

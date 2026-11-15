@@ -42,8 +42,11 @@ function parseOpenSky(d) {
     }));
 }
 
+// None of these currently allow a page on another site to read their
+// responses, so in practice requests go through the relay (see relay/worker.js).
+// Direct requests are still tried when no relay is set, in case that changes.
 const SOURCES = [
-  { name: "airplanes.live", site: "https://airplanes.live", every: 5,
+  { name: "airplanes.live", site: "https://airplanes.live", every: 5, directOnly: true,
     url: (la, lo, r) => `https://api.airplanes.live/v2/point/${la}/${lo}/${r}`, parse: parseReadsb },
   { name: "adsb.lol", site: "https://adsb.lol", every: 5,
     url: (la, lo, r) => `https://api.adsb.lol/v2/point/${la}/${lo}/${r}`, parse: parseReadsb },
@@ -65,6 +68,7 @@ const store = {
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private mode */ } },
 };
 
+const relay = () => (store.get("relay", "") || RELAY_URL).trim();
 let sourceIdx = 0;
 let aircraft = [];
 let selected = null;
@@ -210,7 +214,9 @@ async function fetchFrom(src) {
   const ctl = new AbortController();
   const t = setTimeout(() => ctl.abort(), 10000);
   try {
-    const res = await fetch(src.url(...viewQuery()), { signal: ctl.signal });
+    const target = src.url(...viewQuery());
+    const url = relay() ? `${relay()}?url=${encodeURIComponent(target)}` : target;
+    const res = await fetch(url, { signal: ctl.signal });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     return src.parse(await res.json());
   } finally { clearTimeout(t); }
@@ -224,6 +230,7 @@ async function poll() {
   // Stay on the source that last worked; on failure walk through the others.
   for (let i = 0; i < SOURCES.length && !ok; i++) {
     const idx = (sourceIdx + i) % SOURCES.length;
+    if (relay() && SOURCES[idx].directOnly) continue;
     try {
       aircraft = await fetchFrom(SOURCES[idx]);
       sourceIdx = idx;
@@ -235,7 +242,7 @@ async function poll() {
     setStatus(`${aircraft.length} aircraft · ${SOURCES[sourceIdx].name}`);
     drawPlanes(); drawList(); drawDetail();
   } else {
-    setStatus("No data source reachable — retrying", true);
+    setStatus(relay() ? "Plane data unreachable — retrying" : "Plane data needs a relay — see About", true);
   }
   timer = setTimeout(poll, (ok ? SOURCES[sourceIdx].every : 15) * 1000);
 }
@@ -274,11 +281,24 @@ $("stream-form").addEventListener("submit", e => {
   player.play().catch(() => setStatus("Couldn't play that stream", true));
 });
 
+// Open LiveATC in a small companion window so the map stays in view.
+$("liveatc").addEventListener("click", e => {
+  if (window.open(e.currentTarget.href, "liveatc", "width=480,height=720")) e.preventDefault();
+});
+
 $("locate").addEventListener("click", () => {
   if (!navigator.geolocation) return setStatus("Location not available", true);
   navigator.geolocation.getCurrentPosition(
     pos => map.setView([pos.coords.latitude, pos.coords.longitude], 10),
     () => setStatus("Location permission denied", true));
+});
+
+$("relay-url").value = store.get("relay", "") || RELAY_URL;
+$("relay-form").addEventListener("submit", e => {
+  e.preventDefault();
+  store.set("relay", $("relay-url").value.trim().replace(/\/+$/, ""));
+  setStatus("Connecting…");
+  poll();
 });
 
 setAirport(airport, false);

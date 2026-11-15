@@ -15,7 +15,7 @@ button, select, input { font: inherit; color: inherit; }
   background: linear-gradient(#0b1118ee, #0b1118cc 70%, #0b111800);
 }
 #bar strong { letter-spacing: .12em; color: var(--accent); }
-#airport, #locate, #stream-url, #stream-form button, .btn {
+#airport, #locate, #stream-url, #relay-url, form button, .btn {
   background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px;
 }
 #airport { min-width: 0; flex: 0 1 240px; }
@@ -42,9 +42,9 @@ h3 { margin-top: 16px; font-size: 13px; color: var(--dim); text-transform: upper
 .note { color: var(--dim); font-size: 12px; }
 a { color: var(--accent); }
 .btn { display: inline-block; text-decoration: none; color: var(--text); }
-#stream-form { display: flex; gap: 6px; }
-#stream-url { flex: 1; min-width: 0; }
-#stream-form button { cursor: pointer; }
+form { display: flex; gap: 6px; }
+form input { flex: 1; min-width: 0; }
+form button { cursor: pointer; }
 audio { width: 100%; margin-top: 10px; }
 
 #list { list-style: none; margin: 0; padding: 0; }
