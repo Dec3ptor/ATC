@@ -224,7 +224,7 @@ async function fetchFrom(src) {
 
 async function poll() {
   clearTimeout(timer);
-  if (document.hidden || inFlight) return;
+  if (embedded() || document.hidden || inFlight) return;
   inFlight = true;
   let ok = false;
   // Stay on the source that last worked; on failure walk through the others.
@@ -238,20 +238,54 @@ async function poll() {
     } catch (e) { console.warn(`${SOURCES[idx].name} failed:`, e.message); }
   }
   inFlight = false;
+  if (embedded()) return; // switched to the embedded map while this was loading
   if (ok) {
     setStatus(`${aircraft.length} aircraft · ${SOURCES[sourceIdx].name}`);
     drawPlanes(); drawList(); drawDetail();
   } else {
-    setStatus(relay() ? "Plane data unreachable — retrying" : "Plane data needs a relay — see About", true);
+    setStatus("Plane data unreachable — retrying", true);
   }
   timer = setTimeout(poll, (ok ? SOURCES[sourceIdx].every : 15) * 1000);
 }
 
 let moveTimer;
-map.on("moveend", () => { drawList(); clearTimeout(moveTimer); moveTimer = setTimeout(poll, 1200); });
+map.on("moveend", () => { if (embedded()) return; drawList(); clearTimeout(moveTimer); moveTimer = setTimeout(poll, 1200); });
 document.addEventListener("visibilitychange", () => { if (!document.hidden) poll(); });
 
 // ---- Airports and radio -------------------------------------------------
+
+// ---- Embedded map -------------------------------------------------------
+// Without a relay the app can't fetch plane data itself, so it shows
+// adsb.lol's public tar1090 map in a frame instead. With a relay it draws
+// its own map and traffic list.
+
+const embedded = () => !relay();
+
+function goTo(lat, lon, zoom) {
+  map.setView([lat, lon], zoom);
+  if (embedded()) {
+    $("embed").src = `https://adsb.lol/?lat=${lat.toFixed(4)}&lon=${lon.toFixed(4)}&zoom=${zoom}&hideSidebar&hideButtons&mapDim=0.35`;
+  }
+}
+
+function applyMode() {
+  const on = embedded();
+  document.body.classList.toggle("embedded", on);
+  $("embed").hidden = !on;
+  if (on) {
+    clearTimeout(timer);
+    aircraft = []; selected = null;
+    drawPlanes(); drawDetail();
+    $("list").innerHTML = `<li class="empty">Tap a plane on the map for its details. For a built-in traffic list here, add a relay in the About tab.</li>`;
+    setStatus("Live map · adsb.lol");
+    const c = map.getCenter();
+    goTo(c.lat, c.lng, map.getZoom());
+  } else {
+    $("embed").removeAttribute("src");
+    setStatus("Connecting…");
+    poll();
+  }
+}
 
 function setAirport(a, fly = true) {
   airport = a;
@@ -263,7 +297,7 @@ function setAirport(a, fly = true) {
   $("stream-url").value = url;
   const player = $("player");
   if (player.getAttribute("src") !== url) { player.pause(); url ? player.setAttribute("src", url) : player.removeAttribute("src"); }
-  if (fly) map.setView([a[2], a[3]], 9);
+  if (fly) goTo(a[2], a[3], 9);
 }
 
 $("airport").innerHTML = AIRPORTS.map(a => `<option value="${a[0]}">${a[0]} — ${esc(a[1])}</option>`).join("");
@@ -289,7 +323,7 @@ $("liveatc").addEventListener("click", e => {
 $("locate").addEventListener("click", () => {
   if (!navigator.geolocation) return setStatus("Location not available", true);
   navigator.geolocation.getCurrentPosition(
-    pos => map.setView([pos.coords.latitude, pos.coords.longitude], 10),
+    pos => goTo(pos.coords.latitude, pos.coords.longitude, 10),
     () => setStatus("Location permission denied", true));
 });
 
@@ -297,9 +331,9 @@ $("relay-url").value = store.get("relay", "") || RELAY_URL;
 $("relay-form").addEventListener("submit", e => {
   e.preventDefault();
   store.set("relay", $("relay-url").value.trim().replace(/\/+$/, ""));
-  setStatus("Connecting…");
-  poll();
+  applyMode();
 });
 
 setAirport(airport, false);
-poll();
+if (embedded() && matchMedia("(max-width: 799px)").matches) $("panel").classList.add("closed");
+applyMode();

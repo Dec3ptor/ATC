@@ -10,6 +10,7 @@
 </head>
 <body>
 <div id="map"></div>
+<iframe id="embed" title="Live aircraft map from adsb.lol" hidden></iframe>
 
 <header id="bar">
   <strong>ATC</strong>
@@ -45,8 +46,8 @@
   </section>
 
   <section id="about" class="tab">
-    <h3>Plane data relay</h3>
-    <p class="note">The free plane-data services don't let a web page read them directly, so the app goes through a small relay you host for free. Setup takes a few minutes: see <a href="https://github.com/dec3ptor/atc#plane-data-relay" target="_blank" rel="noopener">the README</a>, then paste the relay's address here.</p>
+    <h3>Plane data relay (optional)</h3>
+    <p class="note">By default the map is adsb.lol's public live map, shown in a frame. To get this app's own map and traffic list instead, host the small free relay described in <a href="https://github.com/dec3ptor/atc#plane-data-relay" target="_blank" rel="noopener">the README</a> and paste its address here. Clear the box and save to go back.</p>
     <form id="relay-form">
       <input id="relay-url" type="url" placeholder="https://atc-relay.yourname.workers.dev" aria-label="Relay address">
       <button>Save</button>
