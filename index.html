@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1118">
+<title>ATC — live traffic</title>
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="map"></div>
+
+<header id="bar">
+  <strong>ATC</strong>
+  <select id="airport" aria-label="Airport"></select>
+  <button id="locate" title="Use my location" aria-label="Use my location">◎</button>
+  <span id="status" role="status">Starting…</span>
+</header>
+
+<aside id="panel">
+  <button id="toggle" aria-label="Toggle panel"><span></span></button>
+  <nav id="tabs">
+    <button data-tab="traffic" class="on">Traffic</button>
+    <button data-tab="radio">Radio</button>
+    <button data-tab="about">About</button>
+  </nav>
+
+  <section id="traffic" class="tab on">
+    <div id="detail" hidden></div>
+    <ul id="list"></ul>
+  </section>
+
+  <section id="radio" class="tab">
+    <h2 id="radio-title">Radio</h2>
+    <p><a id="liveatc" class="btn" target="_blank" rel="noopener">Open feeds on LiveATC.net ↗</a></p>
+    <p class="note">LiveATC doesn't offer a public API and doesn't allow other apps to embed its streams, so its feeds open on their own site.</p>
+    <h3>Your own stream</h3>
+    <p class="note">Play any audio stream you run or have permission to use (for example an RTL-SDR receiver feeding Icecast). Saved per airport on this device.</p>
+    <form id="stream-form">
+      <input id="stream-url" type="url" placeholder="https://example.com/stream.mp3" aria-label="Stream URL">
+      <button>Play</button>
+    </form>
+    <audio id="player" controls preload="none"></audio>
+  </section>
+
+  <section id="about" class="tab">
+    <p>Aircraft positions come from free, community-run ADS-B networks, tried in this order until one answers:</p>
+    <ul id="sources"></ul>
+    <p class="note">These are volunteer services with no uptime guarantee, offered for personal, non-commercial use. Positions can lag by a few seconds and coverage depends on local receivers. Not for navigation.</p>
+  </section>
+</aside>
+
+<script src="vendor/leaflet/leaflet.js"></script>
+<script src="airports.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
